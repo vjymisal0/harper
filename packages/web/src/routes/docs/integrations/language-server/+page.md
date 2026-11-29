@@ -167,6 +167,15 @@ function sample() {
 
 In the above example, "spellcheckd", "this this", and other spelling or grammar errors will not be flagged.
 
+In Typst, put `// harper: ignore-block` at the start of a content block to skip it, including any nested content. Harper resumes checking after the closing bracket.
+
+```typst
+#quote[
+  // harper: ignore-block
+  Une citation en français.
+]
+```
+
 ## Configuration
 
 `harper-ls` expects a JSON object with a `harper-ls` key that contains your configs:

@@ -5,7 +5,7 @@ use harper_core::{
 };
 use itertools::Itertools;
 use typst_syntax::{
-    Source,
+    Source, SyntaxKind,
     ast::{
         Arg, ArrayItem, AstNode, DestructuringItem, DictItem, Expr, FuncCall, Ident,
         LetBindingKind, Param, Pattern, Spread,
@@ -394,7 +394,22 @@ impl<'a> TypstTranslator<'a> {
                 )
             }
             Expr::ContentBlock(content_block) => {
-                isolate(iter_recurse(&mut content_block.body().exprs()))
+                let body = content_block.body();
+                let first = body
+                    .to_untyped()
+                    .children()
+                    .find(|node| !matches!(node.kind(), SyntaxKind::Space | SyntaxKind::Parbreak));
+                if first.is_some_and(|node| {
+                    node.kind() == SyntaxKind::LineComment
+                        && matches!(
+                            node.text().trim_end(),
+                            "// harper: ignore-block" | "// harper:ignore-block"
+                        )
+                }) {
+                    token!(content_block, TokenKind::Unlintable)
+                } else {
+                    isolate(iter_recurse(&mut body.exprs()))
+                }
             }
             Expr::Parenthesized(parenthesized) => recurse!(parenthesized.expr()),
             Expr::Array(array) => Some(

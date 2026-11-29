@@ -87,6 +87,34 @@ mod tests {
         Typst.parse_str("=#{m\"\".'m\"\"#p#");
     }
 
+    fn parsed_words(source: &str) -> Vec<String> {
+        let chars: Vec<_> = source.chars().collect();
+        Typst
+            .parse(&chars)
+            .iter()
+            .filter(|token| matches!(token.kind, harper_core::TokenKind::Word(_)))
+            .map(|token| token.get_str(&chars))
+            .collect()
+    }
+
+    #[test]
+    fn ignore_only_marked_content_blocks() {
+        let source =
+            "Avant #quote[\n // harper: ignore-block\n Caché #emph[ici]] après #emph[visible]";
+        assert_eq!(parsed_words(source), ["Avant", "après", "visible"]);
+    }
+
+    #[test]
+    fn ignore_block_requires_an_exact_leading_comment() {
+        for source in [
+            "#quote[First line\n// harper: ignore-block\nvisible]",
+            "#quote[// harper: ignore-blocks\nvisible]",
+            "#quote[`// harper: ignore-block` visible]",
+        ] {
+            assert!(parsed_words(source).iter().any(|word| word == "visible"));
+        }
+    }
+
     #[test]
     fn issue_2126_show_rule_preserves_token_order() {
         let tokens = Typst.parse_str("#show \"a\": \"a\"");
